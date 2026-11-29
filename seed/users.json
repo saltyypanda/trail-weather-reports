@@ -1,0 +1,5 @@
+[
+  { "id": "u-steward-1", "username": "steward1", "name": "Sample Steward", "role": "steward", "password": "steward1-dev-only" },
+  { "id": "u-traveler-1", "username": "traveler1", "name": "Sample Traveler", "role": "traveler", "password": "traveler1-dev-only" },
+  { "id": "u-processor-1", "username": "processor1", "name": "Sample Processor", "role": "processor", "password": "processor1-dev-only" }
+]

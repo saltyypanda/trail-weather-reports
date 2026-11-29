@@ -1,0 +1,48 @@
+# Runs the whole UC-1 slice locally. External RIT services are reached over the internet
+# (RIT_MODE=real) or replaced by fixture-backed fakes (RIT_MODE=fake).
+services:
+  mongo:            # Data warehouse (non-relational, per their architecture)
+    image: mongo:7
+    ports: ["27017:27017"]
+  redis:            # Backing store for the BullMQ queue between API and broker
+    image: redis:7
+    ports: ["6379:6379"]
+  auth:             # Stand-in for the external Auth Server (JWT issue/verify)
+    build: { context: ., dockerfile: services/auth/Dockerfile }
+    env_file: .env
+    ports: ["3001:3001"]
+  normalizer:       # JSON Normalization Service
+    build: { context: ., dockerfile: services/normalizer/Dockerfile }
+    env_file: .env
+    ports: ["3002:3002"]
+  data-server:      # Data Server: the only component that touches Mongo
+    build: { context: ., dockerfile: services/data-server/Dockerfile }
+    env_file: .env
+    environment: { MONGO_URL: "mongodb://mongo:27017/trail-weather" }
+    depends_on: [mongo]
+    ports: ["3003:3003"]
+  api:              # REST API Service: auth check, validation, enqueue, reads
+    build: { context: ., dockerfile: services/api/Dockerfile }
+    env_file: .env
+    environment:
+      REDIS_URL: "redis://redis:6379"
+      AUTH_URL: "http://auth:3001"
+      DATA_SERVER_URL: "http://data-server:3003"
+    depends_on: [redis, auth, data-server]
+    ports: ["3000:3000"]
+    volumes: ["uploads:/app/tmp/uploads"]
+  broker:           # Broker worker: DM -> OCR -> Parser -> Normalizer -> Data Server
+    build: { context: ., dockerfile: services/broker/Dockerfile }
+    env_file: .env
+    environment:
+      REDIS_URL: "redis://redis:6379"
+      NORMALIZER_URL: "http://normalizer:3002"
+      DATA_SERVER_URL: "http://data-server:3003"
+    depends_on: [redis, normalizer, data-server]
+    volumes: ["uploads:/app/tmp/uploads"]
+  web:              # Web Front-End (Vite dev server)
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    ports: ["5173:5173"]
+    depends_on: [api]
+volumes:
+  uploads:

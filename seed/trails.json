@@ -1,0 +1,4 @@
+[
+  { "id": "whiteface-main", "name": "Whiteface Mountain Trail", "region": "Adirondacks", "locations": ["Trailhead", "Halfway Lean-to", "Summit"] },
+  { "id": "letchworth-gorge", "name": "Letchworth Gorge Trail", "region": "Finger Lakes", "locations": ["Upper Falls", "Middle Falls", "Lower Falls"] }
+]

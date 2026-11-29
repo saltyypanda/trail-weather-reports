@@ -1,0 +1,19 @@
+{
+  "name": "trail-weather-reports",
+  "private": true,
+  "description": "Vertical slice of the Trail Weather Reports architecture: steward image upload (UC-1) through RIT DM, OCR and Parser services.",
+  "workspaces": ["packages/*", "services/*", "apps/*"],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev": "docker compose up --build",
+    "probe:rit": "tsx scripts/probe-rit.ts",
+    "e2e": "tsx scripts/e2e.ts",
+    "seed": "tsx scripts/seed.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
