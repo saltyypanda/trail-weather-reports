@@ -2,7 +2,7 @@
 // The normalizer and data-server owners implement these endpoints; the broker calls them.
 import { z } from "zod";
 import { ReportStatus } from "./status.js";
-import { AuditEntry, NormalizedFields, RawOutputs, ReportTimings } from "./report.js";
+import { AuditEntry, NormalizedFields, RawOutputs, ReportTimings, TrailReport } from "./report.js";
 
 // POST normalizer /api/NormalizeJson
 //   200 -> NormalizeResponse
@@ -23,14 +23,11 @@ export const StatusUpdate = z.object({
 });
 
 // POST data-server /api/SaveData
-// Writes the normalized fields and sets status awaiting_validation (their SaveData call).
-// This is the only call that writes normalized fields, so failures never leave partial data.
-export const SaveDataRequest = z.object({
-  reportId: z.string(),
-  fields: NormalizedFields,
-  audit: AuditEntry,
-  timings: ReportTimings.partial().optional(),
-});
+// The complete, final report with status awaiting_validation (their SaveData call). The broker
+// reads the stored report, adds the normalized fields, the final audit entry and the timings,
+// and sends the whole thing. This is the only call that writes normalized fields, so failures
+// never leave partial data.
+export const SaveDataRequest = TrailReport;
 
 export type NormalizeRequest = z.infer<typeof NormalizeRequest>;
 export type NormalizeResponse = z.infer<typeof NormalizeResponse>;

@@ -105,15 +105,21 @@ export async function runImagePipeline(
     const fields: NormalizedFields = await deps.normalizer.normalize(parserFields);
     const normalizeMs = now() - normalizeStart;
 
-    // 5. Save
+    // 5. Save: SaveData takes the complete report, so read what's stored and add to it.
     begin("save");
     const saveStart = now();
+    const stored = await deps.dataServer.getReport(job.reportId);
     const processedMs = elapsed();
     await deps.dataServer.saveData({
-      reportId: job.reportId,
-      fields,
-      audit: entry("save", "ok", normalizeMs + (now() - saveStart), `normalize ${Math.round(normalizeMs)} ms`),
-      timings: { mode: ctx.mode, processedMs },
+      ...stored,
+      ...fields,
+      comments: stored.comments ?? fields.comments, // the steward's form comment wins over log notes
+      status: "awaiting_validation",
+      audit: [
+        ...stored.audit,
+        entry("save", "ok", normalizeMs + (now() - saveStart), `normalize ${Math.round(normalizeMs)} ms`),
+      ],
+      timings: { ...stored.timings, mode: ctx.mode, processedMs },
     });
     return { reportId: job.reportId, status: "awaiting_validation", processedMs };
   } catch (err) {

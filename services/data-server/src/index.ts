@@ -1,14 +1,12 @@
 import express from "express";
 import { z } from "zod";
 import type { Db } from "mongodb";
+import { StatusUpdate } from "@twr/shared";
 import { connectDatabase } from "./db.js";
 import { ReportRepository, TrailRepository } from "./repositories.js";
 
-const Progress = z.object({
-  status: z.enum(["received", "stored", "ocr_done", "parsed", "awaiting_validation", "failed_ocr", "failed_parse", "failed_internal"]),
-  audit: z.object({ at: z.string().datetime(), step: z.string(), outcome: z.enum(["ok", "error", "retry"]), detail: z.string().optional() }),
-  raw: z.record(z.unknown()).optional(),
-});
+// The shared schema keeps audit durationMs and timings (needed for the QA measurements).
+const Progress = StatusUpdate;
 
 export function createApp(db: Db) {
   const app = express();

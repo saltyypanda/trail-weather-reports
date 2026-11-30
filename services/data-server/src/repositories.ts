@@ -1,5 +1,5 @@
 import type { Collection } from "mongodb";
-import { Trail, TrailReport, type AuditEntry, type ReportStatus, type Trail as TrailType } from "@twr/shared";
+import { Trail, TrailReport, type StatusUpdate, type Trail as TrailType } from "@twr/shared";
 
 export class ReportRepository {
   constructor(private readonly collection: Collection) {}
@@ -11,9 +11,10 @@ export class ReportRepository {
     const doc = await this.collection.findOne({ id });
     return doc ? TrailReport.parse(doc) : null;
   }
-  async updateProgress(id: string, update: { status: ReportStatus; audit: AuditEntry; raw?: Record<string, unknown> }): Promise<boolean> {
+  async updateProgress(id: string, update: StatusUpdate): Promise<boolean> {
     const set: Record<string, unknown> = { status: update.status };
     for (const [key, value] of Object.entries(update.raw ?? {})) set[`raw.${key}`] = value;
+    for (const [key, value] of Object.entries(update.timings ?? {})) set[`timings.${key}`] = value;
     // Mongo's default Collection<Document> typing treats arbitrary fields as non-arrays.
     // The report schema guarantees audit is an array, so append with Mongo's $each form.
     const result = await this.collection.updateOne({ id }, { $set: set, $push: { audit: { $each: [update.audit] } } as never });

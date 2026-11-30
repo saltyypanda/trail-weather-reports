@@ -1,6 +1,6 @@
 // HTTP clients for the internal normalizer and data-server, with per-call timeouts.
 import {
-  NormalizeResponse, type NormalizeRequest, type NormalizedFields, type SaveDataRequest, type StatusUpdate,
+  NormalizeResponse, TrailReport, type NormalizeRequest, type NormalizedFields, type SaveDataRequest, type StatusUpdate,
 } from "@twr/shared";
 
 const TIMEOUT_MS = 5000;
@@ -30,8 +30,9 @@ export interface NormalizerClient {
 }
 
 export interface DataServerClient {
+  getReport(reportId: string): Promise<TrailReport>;
   updateStatus(reportId: string, update: StatusUpdate): Promise<void>;
-  saveData(body: SaveDataRequest): Promise<void>;
+  saveData(report: SaveDataRequest): Promise<void>;
 }
 
 async function post(
@@ -41,8 +42,8 @@ async function post(
   try {
     res = await fetch(url, {
       method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (err) {
@@ -68,6 +69,12 @@ export function createDataServerClient(baseUrl: string): DataServerClient {
     if (!res.ok) throw new InternalServiceError("data-server", `${method} ${path} returned ${res.status}`, res.status);
   }
   return {
+    async getReport(id) {
+      const path = `/api/reports/${encodeURIComponent(id)}`;
+      const res = await post("data-server", "GET", baseUrl + path, undefined);
+      if (!res.ok) throw new InternalServiceError("data-server", `GET ${path} returned ${res.status}`, res.status);
+      return TrailReport.parse(await res.json());
+    },
     updateStatus: (id, update) => write("PATCH", `/api/reports/${encodeURIComponent(id)}/status`, update),
     saveData: (body) => write("POST", "/api/SaveData", body),
   };

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   MemoryObjectStore, RitServiceError, createRitClients, loadRitConfig, type ServiceName,
 } from "@twr/rit-clients";
-import type { SaveDataRequest, StatusUpdate, SubmitImageJob } from "@twr/shared";
+import { TrailReport, type SaveDataRequest, type StatusUpdate, type SubmitImageJob } from "@twr/shared";
 import { NoRecognizedFieldsError, type DataServerClient, type NormalizerClient } from "./clients.js";
 import { runImagePipeline, type PipelineDeps } from "./pipeline.js";
 
@@ -15,11 +15,25 @@ const PNG = Buffer.from(
   "base64",
 );
 
+/** Behaves like the real data server: one stored report that status updates are applied to. */
 class RecordingDataServer implements DataServerClient {
   updates: StatusUpdate[] = [];
   saved?: SaveDataRequest;
-  async updateStatus(_id: string, update: StatusUpdate) { this.updates.push(update); }
-  async saveData(body: SaveDataRequest) { this.saved = body; }
+  report: TrailReport = {
+    id: "r1", trailId: "whiteface-main", location: "Summit", source: "image", stewardId: "u-steward-1",
+    submittedAt: new Date().toISOString(), comments: "from the form", status: "received", raw: {},
+    audit: [{ at: new Date().toISOString(), step: "received", outcome: "ok" }],
+    timings: { mode: "async", confirmedMs: 40 },
+  };
+  async getReport(id: string) { return { ...this.report, id }; }
+  async updateStatus(_id: string, update: StatusUpdate) {
+    this.updates.push(update);
+    this.report = {
+      ...this.report, status: update.status, raw: { ...this.report.raw, ...update.raw },
+      audit: [...this.report.audit, update.audit],
+    };
+  }
+  async saveData(report: SaveDataRequest) { this.saved = TrailReport.parse(report); }
   get statuses() { return this.updates.map((u) => u.status); }
 }
 
@@ -61,9 +75,16 @@ describe("runImagePipeline", () => {
     expect(dataServer.statuses).toEqual(["stored", "ocr_done", "parsed"]);
     expect(storage.objects.has("originals/r1.png")).toBe(true);
     expect(dataServer.updates[0].raw?.storageKey).toBe("originals/r1.png");
-    expect(dataServer.saved?.fields.weather?.temperature).toBe("28 F");
+    // SaveData gets the complete report: earlier audit entries, raw outputs and the API's timing kept
+    const saved = dataServer.saved!;
+    expect(saved.status).toBe("awaiting_validation");
+    expect(saved.weather?.temperature).toBe("28 F");
+    expect(saved.comments).toBe("from the form");
+    expect(saved.raw.ocrText).toContain("Whiteface");
+    expect(saved.audit.map((a) => a.step)).toEqual(["received", "store", "ocr", "parser", "save"]);
     // Timing for the QA scenario
-    expect(dataServer.saved?.timings).toMatchObject({ mode: "async" });
+    expect(saved.timings).toMatchObject({ mode: "async", confirmedMs: 40 });
+    expect(saved.timings?.processedMs).toBe(result.processedMs);
     expect(result.processedMs).toBeGreaterThanOrEqual(50);
     for (const u of dataServer.updates) expect(u.audit.durationMs).toBeTypeOf("number");
     // Temp upload removed once the original is in storage

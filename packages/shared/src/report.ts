@@ -36,6 +36,7 @@ export const NormalizedFields = z.object({
   }).optional(),
   hazards: z.array(z.string()).optional(),
   trailCondition: z.string().optional(),
+  comments: z.string().optional(),        // from "Notes:" on the log; the steward's form comment wins
 });
 
 export const RawOutputs = z.object({
