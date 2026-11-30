@@ -11,5 +11,14 @@
     "start": "node dist/index.js",
     "test": "vitest run --passWithNoTests"
   },
-  "dependencies": {"@twr/shared": "*", "express": "^4.21.0", "multer": "^1.4.5-lts.1", "bullmq": "^5.20.0"}
+  "dependencies": {
+    "@twr/shared": "*",
+    "bullmq": "^5.20.0",
+    "express": "^4.21.0",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.25",
+    "@types/multer": "^2.3.0"
+  }
 }
