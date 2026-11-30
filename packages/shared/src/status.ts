@@ -10,8 +10,7 @@ export const ReportStatus = z.enum([
   "stored",              // original image uploaded to RIT DM
   "ocr_done",            // RIT OCR returned text
   "parsed",              // RIT Parser returned fields
-  "awaiting_validation", // normalized + saved; shown to travelers as "Unvalidated"
-  "validated",           // approved by a data processor (stretch goal)
+  "awaiting_validation", // normalized + saved; shown to the steward only, not published
   "failed_ocr",
   "failed_parse",
   "failed_internal",

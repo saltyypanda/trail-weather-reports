@@ -1,7 +1,4 @@
 // Router + layout. Routes:
-//   /login              LoginPage
-//   /submit             SubmitReportPage (steward)
-//   /reports/:id        ReportStatusPage (polls processing status)
-//   /trails             TrailListPage (public)
-//   /trails/:id         TrailConditionsPage (public)
+//   /submit             SubmitReportPage (default)
+//   /reports/:id        ReportStatusPage (polls status, then shows the normalized report)
 export {};

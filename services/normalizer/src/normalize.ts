@@ -1,6 +1,6 @@
-// normalize(input): pure function, the core of the service.
-// Two-tier mapping:
-//   1. parser fields whose fieldName matches a synonym in fieldMap.ts (confidence ~0.9)
-//   2. fallback: "Label: value" lines extracted from raw OCR text (confidence ~0.6)
-// Also splits hazards into a list and keeps unrecognised parser fields in raw.parserFields.
+// normalize(parserFields): pure function, the core of the service.
+// Maps each parser field whose fieldName matches a synonym in fieldMap.ts and splits hazards into a list.
+// If nothing matches it reports "no recognized fields", which the broker records as failed_parse.
+// There is deliberately no fallback to raw OCR text: the proposal's "Text Parser Fails" scenario keeps
+// the text for manual review and publishes no structured data.
 export {};

@@ -1,6 +1,6 @@
 // RitOcrClient: calls the RIT OCR service synchronously.
-// POST {baseUrl}/OCRService/api/ProcessFile?ocrLib={std|pro}
-//   body: multipart/form-data with the image (field name undocumented; probe confirms - try "file")
+// POST {baseUrl}/OCRService/api/ProcessFile?ocrLib=std   (never pro: it costs $1/document)
+//   body: multipart/form-data with the image (field name "file")
 //   header: Accept: application/json
 //   response: { "_text": "..." }
 // Empty _text should be treated as an OCR failure (unreadable image -> failed_ocr).

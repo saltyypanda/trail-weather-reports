@@ -1,12 +1,11 @@
-// Users and roles carried in the JWT. Only the roles this slice needs are modeled.
+// The user attached to a request. Auth is stubbed in this slice: the API always uses STUB_STEWARD.
 import { z } from "zod";
 
-export const Role = z.enum(["steward", "traveler", "processor"]);
-export type Role = z.infer<typeof Role>;
-
-export const JwtClaims = z.object({
-  sub: z.string(),   // user id
+export const User = z.object({
+  id: z.string(),
   name: z.string(),
-  role: Role,
+  role: z.literal("steward"),
 });
-export type JwtClaims = z.infer<typeof JwtClaims>;
+export type User = z.infer<typeof User>;
+
+export const STUB_STEWARD: User = { id: "u-steward-1", name: "Sample Steward", role: "steward" };

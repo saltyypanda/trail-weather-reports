@@ -1,2 +1,2 @@
-// Small badge mapping ReportStatus to label/colour ("Unvalidated", "Validated", "Failed").
+// Small badge mapping ReportStatus to label/colour ("Processing", "Unvalidated", "Failed").
 export {};

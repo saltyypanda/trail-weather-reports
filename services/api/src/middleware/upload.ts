@@ -1,2 +1,2 @@
-// multer config: disk storage in UPLOAD_TMP_DIR, 10MB limit, mime/extension allow-list.
+// multer config: disk storage in ./tmp/uploads (the Compose "uploads" volume), 10MB limit, mime/extension allow-list (jpeg, png).
 export {};

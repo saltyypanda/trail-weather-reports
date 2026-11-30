@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "REST API Service: auth check, upload validation, HEIC conversion, enqueue, read endpoints.",
+  "description": "REST API Service: stubbed auth, upload validation, enqueue, read endpoints.",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -11,5 +11,5 @@
     "start": "node dist/index.js",
     "test": "vitest run --passWithNoTests"
   },
-  "dependencies": {"@twr/shared": "*", "express": "^4.21.0", "multer": "^1.4.5-lts.1", "bullmq": "^5.20.0", "heic-convert": "^2.1.0", "@twr/rit-clients": "*"}
+  "dependencies": {"@twr/shared": "*", "express": "^4.21.0", "multer": "^1.4.5-lts.1", "bullmq": "^5.20.0"}
 }

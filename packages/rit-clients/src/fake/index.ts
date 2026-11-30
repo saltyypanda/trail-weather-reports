@@ -13,5 +13,4 @@ export class FakeParserClient implements ParserClient {
 export class FakeDocRepoClient implements DocRepoClient {
   async upload(file: Buffer, fileName: string): Promise<string> { throw new Error("Not implemented"); }
   async list(): Promise<string[]> { throw new Error("Not implemented"); }
-  async download(fileName: string): Promise<Buffer> { throw new Error("Not implemented"); }
 }

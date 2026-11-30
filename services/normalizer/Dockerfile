@@ -2,5 +2,5 @@
 FROM node:22-slim
 WORKDIR /app
 COPY . .
-RUN npm ci && npm run build --workspace packages/shared --workspace packages/rit-clients --workspace services/normalizer
+RUN npm ci && npm run build --workspace packages/shared --workspace services/normalizer
 CMD ["node", "services/normalizer/dist/index.js"]

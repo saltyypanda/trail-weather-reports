@@ -1,4 +1,4 @@
-// Trail reference data (seeded). Stewards pick one when submitting; travelers browse by it.
+// Trail reference data (seeded). Stewards pick one when submitting.
 import { z } from "zod";
 
 export const Trail = z.object({

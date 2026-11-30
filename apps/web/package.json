@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Web Front-End: steward upload, report status and traveler trail-conditions pages.",
+  "description": "Web Front-End: steward upload and report status pages.",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc -b && vite build",

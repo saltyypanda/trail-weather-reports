@@ -7,7 +7,7 @@ export const QUEUE_NAME = "submit-image";
 export const SubmitImageJob = z.object({
   reportId: z.string(),
   imagePath: z.string(),        // temp file shared between api and broker (docker volume)
-  mimeType: z.enum(["image/png", "image/jpeg"]), // HEIC already converted by the API
+  mimeType: z.enum(["image/png", "image/jpeg"]),
   trailId: z.string(),
   location: z.string(),
   stewardId: z.string(),

@@ -1,5 +1,4 @@
-// End-to-end check of the slice (stack running via docker compose):
-//   login as seeded steward -> upload sample -> poll until awaiting_validation ->
-//   assert it appears under GET /trails/:id/reports -> assert original downloadable via DM.
-// Also runs negative checks: no token 401, traveler 403, .txt 400.
+// End-to-end check of the slice (stack running via docker compose, RIT_MODE=real):
+//   upload sample -> poll until awaiting_validation -> assert normalized fields are present and the
+//   original is listed in DM. Negative check: .txt upload -> 400.
 export {};

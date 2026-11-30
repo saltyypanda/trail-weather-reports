@@ -1,4 +1,4 @@
-// Provider-neutral interfaces. The broker and API depend only on these, implementing the
+// Provider-neutral interfaces. The broker depends only on these, implementing the
 // other team's "interface between our code and the provider" mitigation for vendor outage/change.
 
 export interface OcrClient {
@@ -18,8 +18,6 @@ export interface DocRepoClient {
   upload(file: Buffer, fileName: string): Promise<string>;
   /** RIT: GET /DMService/api/ListFiles -> [{ fileName }] */
   list(): Promise<string[]>;
-  /** RIT: GET /DMService/api/DownloadFile?fileName= -> file bytes */
-  download(fileName: string): Promise<Buffer>;
 }
 
 /** Thrown by any client; `service` lets the broker map it to failed_ocr / failed_parse / failed_internal. */
