@@ -7,6 +7,11 @@ services:
   redis:            # Backing store for the BullMQ queue between API and broker
     image: redis:7
     ports: ["6379:6379"]
+  s3:               # S3-compatible object storage for original images (RIT DM is read-only for us).
+                    # Adobe S3Mock: speaks the S3 API, accepts any credentials. (MinIO no longer
+                    # publishes Docker images.) The broker creates the bucket on first use.
+    image: adobe/s3mock:5.2.3
+    ports: ["9090:9090"]
   normalizer:       # JSON Normalization Service
     build: { context: ., dockerfile: services/normalizer/Dockerfile }
     env_file: .env
@@ -26,14 +31,16 @@ services:
     depends_on: [redis, data-server]
     ports: ["3000:3000"]
     volumes: ["uploads:/app/tmp/uploads"]
-  broker:           # Broker worker: DM -> OCR -> Parser -> Normalizer -> Data Server
+  broker:           # Broker worker: upload/DM -> object storage -> OCR -> Parser -> Normalizer -> Data Server
     build: { context: ., dockerfile: services/broker/Dockerfile }
     env_file: .env
     environment:
       REDIS_URL: "redis://redis:6379"
       NORMALIZER_URL: "http://normalizer:3002"
       DATA_SERVER_URL: "http://data-server:3003"
-    depends_on: [redis, normalizer, data-server]
+      STORAGE_MODE: "s3"
+      S3_ENDPOINT: "http://s3:9090"
+    depends_on: [redis, normalizer, data-server, s3]
     volumes: ["uploads:/app/tmp/uploads"]
   web:              # Web Front-End (Vite dev server)
     build: { context: ., dockerfile: apps/web/Dockerfile }

@@ -7,7 +7,7 @@ import { z } from "zod";
 
 export const ReportStatus = z.enum([
   "received",            // API accepted upload, record created
-  "stored",              // original image uploaded to RIT DM
+  "stored",              // original image is in object storage (S3 / S3Mock) and loaded by the broker
   "ocr_done",            // RIT OCR returned text
   "parsed",              // RIT Parser returned fields
   "awaiting_validation", // normalized + saved; shown to the steward only, not published

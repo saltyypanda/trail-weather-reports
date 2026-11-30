@@ -1,4 +1,136 @@
-// Pipeline tests with fake clients: happy path ends in awaiting_validation; FAKE_FAIL=ocr -> failed_ocr;
-// FAKE_FAIL=parser -> failed_parse with ocrText kept; no recognized fields -> failed_parse; save error -> failed_internal.
-import { describe } from "vitest";
-describe.todo("runImagePipeline");
+// Pipeline tests with fake RIT clients and in-memory normalizer / data server.
+import { mkdtemp, writeFile, access } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  MemoryObjectStore, RitServiceError, createRitClients, loadRitConfig, type ServiceName,
+} from "@twr/rit-clients";
+import type { SaveDataRequest, StatusUpdate, SubmitImageJob } from "@twr/shared";
+import { NoRecognizedFieldsError, type DataServerClient, type NormalizerClient } from "./clients.js";
+import { runImagePipeline, type PipelineDeps } from "./pipeline.js";
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+class RecordingDataServer implements DataServerClient {
+  updates: StatusUpdate[] = [];
+  saved?: SaveDataRequest;
+  async updateStatus(_id: string, update: StatusUpdate) { this.updates.push(update); }
+  async saveData(body: SaveDataRequest) { this.saved = body; }
+  get statuses() { return this.updates.map((u) => u.status); }
+}
+
+const workingNormalizer: NormalizerClient = {
+  async normalize(fields) {
+    const temp = fields.find((f) => f.fieldName === "Temp");
+    if (!temp) throw new NoRecognizedFieldsError();
+    return { weather: { temperature: temp.fieldValue.trim() } };
+  },
+};
+
+function setup(opts: { fail?: ServiceName; normalizer?: NormalizerClient } = {}) {
+  const rit = createRitClients(loadRitConfig({ RIT_MODE: "fake", FAKE_FAIL: opts.fail }));
+  const storage = new MemoryObjectStore(opts.fail);
+  const dataServer = new RecordingDataServer();
+  const deps: PipelineDeps = { ...rit, storage, dataServer, normalizer: opts.normalizer ?? workingNormalizer };
+  return { deps, storage, dataServer };
+}
+
+async function uploadJob(contents: Buffer = PNG): Promise<SubmitImageJob> {
+  const dir = await mkdtemp(path.join(tmpdir(), "broker-test-"));
+  const imagePath = path.join(dir, "r1.png");
+  await writeFile(imagePath, contents);
+  return {
+    reportId: "r1", imagePath, mimeType: "image/png", trailId: "whiteface-main", location: "Summit",
+    stewardId: "u-steward-1", submittedAt: new Date(Date.now() - 50).toISOString(),
+  };
+}
+
+const ctx = { mode: "async" as const, isFinalAttempt: true };
+
+describe("runImagePipeline", () => {
+  it("happy path: stores the original, runs OCR and parser, saves as awaiting_validation", async () => {
+    const { deps, storage, dataServer } = setup();
+    const job = await uploadJob();
+    const result = await runImagePipeline(job, deps, ctx);
+
+    expect(result.status).toBe("awaiting_validation");
+    expect(dataServer.statuses).toEqual(["stored", "ocr_done", "parsed"]);
+    expect(storage.objects.has("originals/r1.png")).toBe(true);
+    expect(dataServer.updates[0].raw?.storageKey).toBe("originals/r1.png");
+    expect(dataServer.saved?.fields.weather?.temperature).toBe("28 F");
+    // Timing for the QA scenario
+    expect(dataServer.saved?.timings).toMatchObject({ mode: "async" });
+    expect(result.processedMs).toBeGreaterThanOrEqual(50);
+    for (const u of dataServer.updates) expect(u.audit.durationMs).toBeTypeOf("number");
+    // Temp upload removed once the original is in storage
+    await expect(access(job.imagePath!)).rejects.toThrow();
+  });
+
+  it("imports from RIT DM and records the DM file name", async () => {
+    const { deps, dataServer } = setup();
+    const result = await runImagePipeline({
+      reportId: "r2", dmFileName: "Application_L_Page_002.png", mimeType: "image/png",
+      trailId: "t", location: "l", stewardId: "s",
+    }, deps, ctx);
+    expect(result.status).toBe("awaiting_validation");
+    expect(dataServer.updates[0].raw).toMatchObject({
+      dmFileName: "Application_L_Page_002.png", storageKey: "originals/r2.png",
+    });
+  });
+
+  it("FAKE_FAIL=ocr -> failed_ocr, no normalized data saved", async () => {
+    const { deps, dataServer } = setup({ fail: "ocr" });
+    const result = await runImagePipeline(await uploadJob(), deps, ctx);
+    expect(result.status).toBe("failed_ocr");
+    expect(dataServer.statuses).toEqual(["stored", "failed_ocr"]);
+    expect(dataServer.saved).toBeUndefined();
+    expect(dataServer.updates.at(-1)?.audit).toMatchObject({ step: "ocr", outcome: "error" });
+  });
+
+  it("FAKE_FAIL=parser -> failed_parse, OCR text kept", async () => {
+    const { deps, dataServer } = setup({ fail: "parser" });
+    const result = await runImagePipeline(await uploadJob(), deps, ctx);
+    expect(result.status).toBe("failed_parse");
+    expect(dataServer.updates.find((u) => u.status === "ocr_done")?.raw?.ocrText).toContain("Whiteface");
+    expect(dataServer.saved).toBeUndefined();
+  });
+
+  it("no recognized fields -> failed_parse", async () => {
+    const none: NormalizerClient = { normalize: async () => { throw new NoRecognizedFieldsError(); } };
+    const { deps, dataServer } = setup({ normalizer: none });
+    const result = await runImagePipeline(await uploadJob(), deps, ctx);
+    expect(result.status).toBe("failed_parse");
+    expect(dataServer.updates.at(-1)?.audit.step).toBe("normalize");
+  });
+
+  it("a file that is not an image -> failed_ocr without calling OCR", async () => {
+    const { deps, dataServer } = setup();
+    const result = await runImagePipeline(await uploadJob(Buffer.from("not an image")), deps, ctx);
+    expect(result.status).toBe("failed_ocr");
+    expect(dataServer.statuses).toEqual(["failed_ocr"]);
+  });
+
+  it("save error -> failed_internal", async () => {
+    const { deps, dataServer } = setup();
+    dataServer.saveData = async () => { throw new Error("mongo down"); };
+    const result = await runImagePipeline(await uploadJob(), deps, ctx);
+    expect(result.status).toBe("failed_internal");
+  });
+
+  it("retryable error with attempts left -> rethrows for BullMQ, status unchanged", async () => {
+    const { deps, dataServer } = setup();
+    deps.ocr = { extractText: async () => { throw new RitServiceError("ocr", "HTTP 503", true); } };
+    const job = await uploadJob();
+    await expect(runImagePipeline(job, deps, { ...ctx, isFinalAttempt: false })).rejects.toThrow("503");
+    expect(dataServer.updates.at(-1)).toMatchObject({ status: "stored", audit: { outcome: "retry" } });
+
+    // The retry finds the upload already moved to storage and carries on from there.
+    deps.ocr = setup().deps.ocr;
+    const result = await runImagePipeline(job, deps, ctx);
+    expect(result.status).toBe("awaiting_validation");
+  });
+});
