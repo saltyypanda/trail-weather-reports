@@ -40,6 +40,8 @@ services:
       DATA_SERVER_URL: "http://data-server:3003"
       STORAGE_MODE: "s3"
       S3_ENDPOINT: "http://s3:9090"
+      S3_ACCESS_KEY: "local"        # S3Mock accepts any credentials
+      S3_SECRET_KEY: "local"
     depends_on: [redis, normalizer, data-server, s3]
     volumes: ["uploads:/app/tmp/uploads"]
   web:              # Web Front-End (Vite dev server)

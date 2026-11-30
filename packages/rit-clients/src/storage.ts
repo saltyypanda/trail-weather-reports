@@ -30,7 +30,9 @@ export class S3ObjectStore implements ObjectStore {
       forcePathStyle: Boolean(cfg.endpoint), // local S3 servers need path-style URLs
       credentials: cfg.accessKeyId && cfg.secretAccessKey
         ? { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey }
-        : undefined, // fall back to the default AWS credential chain
+        : cfg.endpoint
+          ? { accessKeyId: "local", secretAccessKey: "local" } // local S3 server: any keys work
+          : undefined, // real AWS: use the default AWS credential chain
     });
   }
 
