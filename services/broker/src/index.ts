@@ -10,9 +10,10 @@ import { SubmitImageJob, type PipelineResult } from "@twr/shared";
 
 const env = process.env;
 const redisUrl = env.REDIS_URL || "redis://localhost:6379";
-const mode = env.PIPELINE_MODE === "async" ? "async" : "sync"; // sync (their design) by default
-// OCR takes ~15 s, so a few jobs at once keeps a burst of uploads from queueing behind each other.
-const concurrency = Math.max(1, Number(env.BROKER_CONCURRENCY) || 2);
+const mode = env.PIPELINE_MODE === "sync" ? "sync" : "async"; // async by default
+// Jobs processed at once. Default 1: their design shows a single broker consuming the queue.
+// Raise it to try the "multiple broker workers" recommendation (OCR takes ~12 s per report).
+const concurrency = Math.max(1, Number(env.BROKER_CONCURRENCY) || 1);
 // Longest side of the JPEG sent to OCR (see prepare.ts).
 const ocrMaxEdge = Number(env.OCR_MAX_EDGE) || DEFAULT_OCR_MAX_EDGE;
 

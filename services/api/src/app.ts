@@ -12,8 +12,8 @@ export interface AppDeps {
   queue: Pick<ReportQueue, "enqueue" | "waitForResult">;
   uploadDir: string;
   /**
-   * PIPELINE_MODE. sync (default): wait for the whole pipeline, then answer 201 (the other team's design).
-   * async: enqueue and answer 202 right away (our recommendation, measured for comparison).
+   * PIPELINE_MODE. async (default): enqueue and answer 202 right away.
+   * sync: wait for the whole pipeline, then answer 201 (the 201 in their sequence diagram), for comparison.
    */
   mode?: "sync" | "async";
   /** sync mode: how long to wait for the pipeline before falling back to 202. */
