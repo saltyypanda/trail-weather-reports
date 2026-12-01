@@ -10,7 +10,7 @@ import { SubmitImageJob, type PipelineResult } from "@twr/shared";
 
 const env = process.env;
 const redisUrl = env.REDIS_URL || "redis://localhost:6379";
-const mode = env.PIPELINE_MODE === "sync" ? "sync" : "async";
+const mode = env.PIPELINE_MODE === "async" ? "async" : "sync"; // sync (their design) by default
 // OCR takes ~15 s, so a few jobs at once keeps a burst of uploads from queueing behind each other.
 const concurrency = Math.max(1, Number(env.BROKER_CONCURRENCY) || 2);
 // Longest side of the JPEG sent to OCR (see prepare.ts).

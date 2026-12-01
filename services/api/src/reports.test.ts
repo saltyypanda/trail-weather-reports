@@ -37,7 +37,8 @@ beforeEach(async () => {
   queue.enqueue.mockImplementation(async (job: SubmitImageJob) => void jobs.push(job));
 
   uploadDir = await mkdtemp(path.join(tmpdir(), "twr-api-"));
-  await startServer();
+  // Most tests check the upload itself, so they use async mode (202, no waiting).
+  await startServer({ mode: "async" });
 });
 
 async function startServer(opts: { mode?: "sync" | "async"; syncTimeoutMs?: number } = {}) {
@@ -159,20 +160,29 @@ describe("POST /reports/image", () => {
 });
 
 describe("PIPELINE_MODE", () => {
-  it("async (default) answers 202 without waiting for the pipeline", async () => {
+  it("async answers 202 without waiting for the pipeline", async () => {
     const { status } = await submit();
     expect(status).toBe(202);
     expect(queue.waitForResult).not.toHaveBeenCalled();
   });
 
-  it("sync waits for the pipeline and answers 201 with the final status", async () => {
-    await startServer({ mode: "sync" });
+  it("sync (the default, their design) waits for the pipeline and answers 201 with the final status", async () => {
+    await startServer(); // no mode given
     queue.waitForResult.mockImplementation(async (reportId: string) =>
       ({ reportId, status: "awaiting_validation", processedMs: 15000 }));
     const { status, body } = await submit();
     expect(status).toBe(201);
     expect(body).toEqual({ reportId: jobs[0].reportId, status: "awaiting_validation" });
     expect(reports.get(body.reportId)?.timings).toEqual({ mode: "sync" });
+  });
+
+  it("sync reports the final status even when the pipeline failed", async () => {
+    await startServer({ mode: "sync" });
+    queue.waitForResult.mockImplementation(async (reportId: string) =>
+      ({ reportId, status: "failed_ocr", processedMs: 15000 }));
+    const { status, body } = await submit();
+    expect(status).toBe(201);
+    expect(body).toEqual({ reportId: jobs[0].reportId, status: "failed_ocr" });
   });
 
   it("sync falls back to 202 when the pipeline takes too long", async () => {

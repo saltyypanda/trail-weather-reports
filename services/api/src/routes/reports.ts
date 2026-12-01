@@ -1,6 +1,6 @@
 // POST /reports/image   validate, create a "received" report, enqueue it for the broker
-//                       async mode -> 202 { reportId } right away
-//                       sync mode  -> waits for the pipeline, then 201 { reportId, status }
+//                       sync mode (default, their design) -> waits for the pipeline, then 201 { reportId, status }
+//                       async mode (our recommendation)   -> 202 { reportId } right away
 // GET  /reports/:id     status, audit and (on success) normalized fields; polled by the web app
 import { rm } from "node:fs/promises";
 import path from "node:path";
@@ -15,7 +15,7 @@ function textField(value: unknown): string {
 }
 
 export function reportsRouter({
-  dataServer, queue, uploadDir, mode = "async", syncTimeoutMs = 120_000,
+  dataServer, queue, uploadDir, mode = "sync", syncTimeoutMs = 120_000,
 }: AppDeps): Router {
   const router = Router();
 
