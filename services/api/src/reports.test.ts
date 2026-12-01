@@ -23,7 +23,7 @@ const dataServer = {
   updateStatus: vi.fn(),
   listTrails: vi.fn(),
 };
-const queue = { enqueue: vi.fn() };
+const queue = { enqueue: vi.fn(), waitForResult: vi.fn() };
 
 beforeEach(async () => {
   vi.resetAllMocks();
@@ -37,10 +37,16 @@ beforeEach(async () => {
   queue.enqueue.mockImplementation(async (job: SubmitImageJob) => void jobs.push(job));
 
   uploadDir = await mkdtemp(path.join(tmpdir(), "twr-api-"));
-  server = createApp({ dataServer, queue, uploadDir }).listen(0);
+  // Most tests check the upload itself, so they use async mode (202, no waiting).
+  await startServer({ mode: "async" });
+});
+
+async function startServer(opts: { mode?: "sync" | "async"; syncTimeoutMs?: number } = {}) {
+  if (server?.listening) await new Promise((resolve) => server.close(resolve));
+  server = createApp({ dataServer, queue, uploadDir, ...opts }).listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`;
-});
+}
 
 afterEach(async () => {
   await new Promise((resolve) => server.close(resolve));
@@ -63,14 +69,14 @@ async function submit(s: Submission = {}) {
   form.append("location", s.location ?? "Summit");
   if (s.comments !== undefined) form.append("comments", s.comments);
   if (!s.noImage) {
-    form.append("image", new Blob([new Uint8Array(s.data ?? PNG)], { type: s.type ?? "image/png" }), s.name ?? "log.png");
+    form.append("image", new Blob([new Uint8Array(s.data ?? JPEG)], { type: s.type ?? "image/jpeg" }), s.name ?? "log.jpg");
   }
   const res = await fetch(`${baseUrl}/reports/image`, { method: "POST", body: form });
   return { status: res.status, body: await res.json() };
 }
 
 describe("POST /reports/image", () => {
-  it("accepts a PNG, creates a valid report and enqueues it", async () => {
+  it("accepts a JPEG, creates a valid report and enqueues it", async () => {
     const { status, body } = await submit({ comments: "  windy  " });
     expect(status).toBe(202);
 
@@ -81,19 +87,27 @@ describe("POST /reports/image", () => {
       location: "Summit",
       stewardId: STUB_STEWARD.id,
       comments: "windy",
+      timings: { mode: "async" },
     });
     expect(jobs).toEqual([
       {
         reportId: body.reportId,
-        imagePath: path.join(uploadDir, `${body.reportId}.png`),
-        mimeType: "image/png",
+        imagePath: path.join(uploadDir, `${body.reportId}.jpg`),
+        mimeType: "image/jpeg",
         trailId: "t1",
         location: "Summit",
         stewardId: STUB_STEWARD.id,
         comments: "windy",
+        submittedAt: report.submittedAt,
       },
     ]);
-    expect(await readdir(uploadDir)).toEqual([`${body.reportId}.png`]);
+    expect(await readdir(uploadDir)).toEqual([`${body.reportId}.jpg`]);
+  });
+
+  it("accepts a PNG", async () => {
+    const { status } = await submit({ data: PNG, name: "log.png", type: "image/png" });
+    expect(status).toBe(202);
+    expect(jobs[0].mimeType).toBe("image/png");
   });
 
   it("accepts a JPEG with an uppercase extension", async () => {
@@ -105,8 +119,8 @@ describe("POST /reports/image", () => {
   const invalid: [string, Submission, RegExp][] = [
     ["a .txt file", { name: "a.txt", type: "text/plain" }, /JPEG, PNG/],
     ["a HEIC file", { name: "a.heic", type: "image/heic" }, /JPEG, PNG/],
-    ["text renamed to .png", { data: Buffer.from("not an image") }, /JPEG, PNG/],
-    ["a JPEG labeled as PNG", { data: JPEG }, /JPEG, PNG/],
+    ["text renamed to .jpg", { data: Buffer.from("not an image") }, /JPEG, PNG/],
+    ["a PNG labeled as JPEG", { data: PNG }, /JPEG, PNG/],
     ["an empty file", { data: Buffer.alloc(0) }, /JPEG, PNG/],
     ["a file over 10 MB", { data: Buffer.alloc(10 * 1024 * 1024 + 1) }, /10 MB/],
     ["no image", { noImage: true }, /photo is required/],
@@ -142,6 +156,41 @@ describe("POST /reports/image", () => {
       expect.objectContaining({ status: "failed_internal" }),
     );
     expect(await readdir(uploadDir)).toEqual([]);
+  });
+});
+
+describe("PIPELINE_MODE", () => {
+  it("async answers 202 without waiting for the pipeline", async () => {
+    const { status } = await submit();
+    expect(status).toBe(202);
+    expect(queue.waitForResult).not.toHaveBeenCalled();
+  });
+
+  it("sync (the default, their design) waits for the pipeline and answers 201 with the final status", async () => {
+    await startServer(); // no mode given
+    queue.waitForResult.mockImplementation(async (reportId: string) =>
+      ({ reportId, status: "awaiting_validation", processedMs: 15000 }));
+    const { status, body } = await submit();
+    expect(status).toBe(201);
+    expect(body).toEqual({ reportId: jobs[0].reportId, status: "awaiting_validation" });
+    expect(reports.get(body.reportId)?.timings).toEqual({ mode: "sync" });
+  });
+
+  it("sync reports the final status even when the pipeline failed", async () => {
+    await startServer({ mode: "sync" });
+    queue.waitForResult.mockImplementation(async (reportId: string) =>
+      ({ reportId, status: "failed_ocr", processedMs: 15000 }));
+    const { status, body } = await submit();
+    expect(status).toBe(201);
+    expect(body).toEqual({ reportId: jobs[0].reportId, status: "failed_ocr" });
+  });
+
+  it("sync falls back to 202 when the pipeline takes too long", async () => {
+    await startServer({ mode: "sync", syncTimeoutMs: 10 });
+    queue.waitForResult.mockRejectedValue(new Error("timed out"));
+    const { status, body } = await submit();
+    expect(status).toBe(202);
+    expect(body.reportId).toBe(jobs[0].reportId);
   });
 });
 

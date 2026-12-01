@@ -16,7 +16,7 @@ export const AuditEntry = z.object({
 
 // Timing for the performance QA scenario.
 //   mode         - PIPELINE_MODE the run used: sync (their 201-after-pipeline design) or async (queue + 202)
-//   confirmedMs  - submit -> steward got a response. Written by the API.
+//   confirmedMs  - submit -> steward got a response. Measured client-side by scripts/measure-qa.ts.
 //   processedMs  - submit -> status reached awaiting_validation (or a failed_* status). Written by the broker.
 // Per-step durations are on the audit entries (durationMs).
 export const ReportTimings = z.object({

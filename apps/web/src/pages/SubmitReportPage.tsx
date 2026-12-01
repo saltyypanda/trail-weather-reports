@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import type { Trail } from "@twr/shared";
 import { listTrails, submitImageReport } from "../api/client";
 
+// Any size is fine: the broker shrinks every photo before OCR (services/broker/src/prepare.ts).
 const ALLOWED_TYPES = ["image/jpeg", "image/png"];
 const MAX_BYTES = 10 * 1024 * 1024;
 

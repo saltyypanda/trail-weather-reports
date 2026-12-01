@@ -1,0 +1,111 @@
+{
+  "options": {
+    "api": "http://localhost:3000",
+    "runs": 5,
+    "image": [
+      "seed/samples/log1.jpg"
+    ],
+    "trail": "whiteface-main",
+    "location": "Summit",
+    "timeoutMs": 180000,
+    "gapMs": 1000,
+    "out": "qa-results",
+    "images": [
+      "seed/samples/log1.jpg"
+    ]
+  },
+  "runs": [
+    {
+      "run": 1,
+      "image": "seed/samples/log1.jpg",
+      "mode": "sync",
+      "httpStatus": 201,
+      "status": "awaiting_validation",
+      "confirmedMs": 13532.9021,
+      "processedMs": 13434,
+      "steps": {
+        "store": 103,
+        "prepare": 317,
+        "ocr": 12643,
+        "parser": 46,
+        "save": 56
+      }
+    },
+    {
+      "run": 2,
+      "image": "seed/samples/log1.jpg",
+      "mode": "sync",
+      "httpStatus": 201,
+      "status": "awaiting_validation",
+      "confirmedMs": 12833.862299999999,
+      "processedMs": 12811,
+      "steps": {
+        "store": 49,
+        "prepare": 315,
+        "ocr": 12290,
+        "parser": 50,
+        "save": 16
+      }
+    },
+    {
+      "run": 3,
+      "image": "seed/samples/log1.jpg",
+      "mode": "sync",
+      "httpStatus": 201,
+      "status": "awaiting_validation",
+      "confirmedMs": 12879.396700000001,
+      "processedMs": 12864,
+      "steps": {
+        "store": 140,
+        "prepare": 273,
+        "ocr": 12318,
+        "parser": 48,
+        "save": 14
+      }
+    },
+    {
+      "run": 4,
+      "image": "seed/samples/log1.jpg",
+      "mode": "sync",
+      "httpStatus": 201,
+      "status": "awaiting_validation",
+      "confirmedMs": 12694.829599999997,
+      "processedMs": 12672,
+      "steps": {
+        "store": 45,
+        "prepare": 234,
+        "ocr": 12262,
+        "parser": 49,
+        "save": 14
+      }
+    },
+    {
+      "run": 5,
+      "image": "seed/samples/log1.jpg",
+      "mode": "sync",
+      "httpStatus": 201,
+      "status": "awaiting_validation",
+      "confirmedMs": 12983.09350000001,
+      "processedMs": 12953,
+      "steps": {
+        "store": 35,
+        "prepare": 274,
+        "ocr": 12523,
+        "parser": 49,
+        "save": 15
+      }
+    }
+  ],
+  "summary": {
+    "confirm": {
+      "avg": 12984.816840000001,
+      "min": 12694.829599999997,
+      "max": 13532.9021
+    },
+    "processed": {
+      "avg": 12946.8,
+      "min": 12672,
+      "max": 13434
+    }
+  }
+}

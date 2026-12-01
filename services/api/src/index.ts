@@ -7,8 +7,11 @@ const PORT = 3000;
 
 const queue = createReportQueue(process.env.REDIS_URL ?? "redis://localhost:6379");
 const dataServer = createDataServerClient(process.env.DATA_SERVER_URL ?? "http://localhost:3003");
-const server = createApp({ dataServer, queue, uploadDir: "./tmp/uploads" }).listen(PORT, () => {
-  console.log(`API listening on port ${PORT}`);
+// sync is the default: it is the other team's design. async is our recommendation, used to compare.
+const mode = process.env.PIPELINE_MODE === "async" ? "async" : "sync";
+const syncTimeoutMs = Number(process.env.SYNC_TIMEOUT_MS) || 120_000;
+const server = createApp({ dataServer, queue, uploadDir: "./tmp/uploads", mode, syncTimeoutMs }).listen(PORT, () => {
+  console.log(`API listening on port ${PORT} (PIPELINE_MODE=${mode})`);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

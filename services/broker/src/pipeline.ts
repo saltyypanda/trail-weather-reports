@@ -1,10 +1,11 @@
 // runImagePipeline(job): one step at a time, each updating status and appending a timed audit entry.
 //   1. store      -> read the upload (imagePath) or docRepo.download(dmFileName),
 //                    check it is a PNG/JPEG, storage.put("originals/<reportId>.<ext>")   status: stored
-//   2. ocr        -> ocr.extractText(image)                     status: ocr_done   | failed_ocr
-//   3. parser     -> parser.readForm(ocrText)                   status: parsed     | failed_parse (ocrText kept)
-//   4. normalize  -> POST normalizer /api/NormalizeJson         422 -> failed_parse (ocrText kept)
-//   5. save       -> POST data-server /api/SaveData             status: awaiting_validation | failed_internal
+//   2. prepare    -> shrink to a <= OCR_MAX_EDGE px JPEG (prepare.ts); OCR is far slower on big images
+//   3. ocr        -> ocr.extractText(small JPEG)                status: ocr_done   | failed_ocr
+//   4. parser     -> parser.readForm(ocrText)                   status: parsed     | failed_parse (ocrText kept)
+//   5. normalize  -> POST normalizer /api/NormalizeJson         422 -> failed_parse (ocrText kept)
+//   6. save       -> POST data-server /api/SaveData             status: awaiting_validation | failed_internal
 // Every audit entry carries durationMs, and the final update carries timings.processedMs
 // (submit -> finished), which is what the performance QA scenario measures.
 // Retryable errors are rethrown so BullMQ retries the job; on the last attempt, or for errors that
@@ -14,6 +15,7 @@ import { readFile, rm } from "node:fs/promises";
 import { sniffImageType, type DocRepoClient, type ObjectStore, type OcrClient, type ParserClient } from "@twr/rit-clients";
 import type { DataServerClient, NormalizerClient } from "./clients.js";
 import { BadImageError, classify } from "./errors.js";
+import { prepareForOcr } from "./prepare.js";
 import type {
   AuditEntry, NormalizedFields, PipelineResult, RawOutputs, ReportStatus, SubmitImageJob,
 } from "@twr/shared";
@@ -34,6 +36,7 @@ export interface PipelineContext {
   isFinalAttempt: boolean;        // no BullMQ retries left
   queuedAt?: number;              // job timestamp (ms); used when the job has no submittedAt
   now?: () => number;             // injectable clock for tests
+  ocrMaxEdge?: number;            // OCR_MAX_EDGE: longest side (px) of the JPEG sent to OCR
 }
 
 const EXT = { "image/png": "png", "image/jpeg": "jpg" } as const;
@@ -88,10 +91,15 @@ export async function runImagePipeline(
     }));
     if (job.imagePath) await rm(job.imagePath, { force: true }).catch(() => {}); // original is safe in storage
 
-    // 2. OCR
+    // 2. Shrink to a small JPEG for OCR (the original in storage is untouched)
+    begin("prepare");
+    const prepared = await step("prepare", () => prepareForOcr(image, ctx.ocrMaxEdge),
+      (p) => ({ status: "stored", detail: p.detail }));
+
+    // 3. OCR
     begin("ocr");
-    const fileName = key.split("/").pop()!;
-    const ocrText = await step("ocr", () => deps.ocr.extractText(image, fileName),
+    const fileName = `${job.reportId}.jpg`;
+    const ocrText = await step("ocr", () => deps.ocr.extractText(prepared.data, fileName),
       (text) => ({ status: "ocr_done", raw: { ocrText: text } }));
 
     // 3. Parser

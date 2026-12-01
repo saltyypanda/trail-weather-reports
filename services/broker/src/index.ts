@@ -5,13 +5,16 @@ import { QUEUE_NAME } from "@twr/shared";
 import { createObjectStore, createRitClients, loadRitConfig, loadStorageConfig } from "@twr/rit-clients";
 import { createDataServerClient, createNormalizerClient } from "./clients.js";
 import { runImagePipeline } from "./pipeline.js";
+import { DEFAULT_OCR_MAX_EDGE } from "./prepare.js";
 import { SubmitImageJob, type PipelineResult } from "@twr/shared";
 
 const env = process.env;
 const redisUrl = env.REDIS_URL || "redis://localhost:6379";
-const mode = env.PIPELINE_MODE === "sync" ? "sync" : "async";
+const mode = env.PIPELINE_MODE === "async" ? "async" : "sync"; // sync (their design) by default
 // OCR takes ~15 s, so a few jobs at once keeps a burst of uploads from queueing behind each other.
 const concurrency = Math.max(1, Number(env.BROKER_CONCURRENCY) || 2);
+// Longest side of the JPEG sent to OCR (see prepare.ts).
+const ocrMaxEdge = Number(env.OCR_MAX_EDGE) || DEFAULT_OCR_MAX_EDGE;
 
 const ritCfg = loadRitConfig();
 const storageCfg = loadStorageConfig();
@@ -27,7 +30,7 @@ const worker = new Worker<SubmitImageJob, PipelineResult>(
   async (job) => {
     const data = SubmitImageJob.parse(job.data);
     const isFinalAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
-    const result = await runImagePipeline(data, deps, { mode, isFinalAttempt, queuedAt: job.timestamp });
+    const result = await runImagePipeline(data, deps, { mode, isFinalAttempt, queuedAt: job.timestamp, ocrMaxEdge });
     console.log(`report ${result.reportId}: ${result.status} in ${Math.round(result.processedMs)} ms`);
     return result;
   },

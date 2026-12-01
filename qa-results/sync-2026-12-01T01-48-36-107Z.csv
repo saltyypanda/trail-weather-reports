@@ -1,0 +1,6 @@
+run,image,mode,http,status,confirmedMs,processedMs,storeMs,prepareMs,ocrMs,parserMs,saveMs
+1,seed/samples/log1.jpg,sync,201,awaiting_validation,13533,13434,103,317,12643,46,56
+2,seed/samples/log1.jpg,sync,201,awaiting_validation,12834,12811,49,315,12290,50,16
+3,seed/samples/log1.jpg,sync,201,awaiting_validation,12879,12864,140,273,12318,48,14
+4,seed/samples/log1.jpg,sync,201,awaiting_validation,12695,12672,45,234,12262,49,14
+5,seed/samples/log1.jpg,sync,201,awaiting_validation,12983,12953,35,274,12523,49,15
