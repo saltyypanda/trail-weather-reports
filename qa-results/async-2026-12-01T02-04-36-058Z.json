@@ -1,0 +1,189 @@
+{
+  "options": {
+    "api": "http://localhost:3000",
+    "runs": 10,
+    "image": [],
+    "trail": "whiteface-main",
+    "location": "Summit",
+    "timeoutMs": 180000,
+    "gapMs": 1000,
+    "out": "qa-results",
+    "images": [
+      "seed\\samples\\log1.jpg"
+    ]
+  },
+  "runs": [
+    {
+      "run": 1,
+      "image": "seed\\samples\\log1.jpg",
+      "mode": "async",
+      "httpStatus": 202,
+      "status": "awaiting_validation",
+      "confirmedMs": 117.29750000000001,
+      "processedMs": 13047,
+      "steps": {
+        "store": 58,
+        "prepare": 300,
+        "ocr": 12546,
+        "parser": 50,
+        "save": 17
+      }
+    },
+    {
+      "run": 2,
+      "image": "seed\\samples\\log1.jpg",
+      "mode": "async",
+      "httpStatus": 202,
+      "status": "awaiting_validation",
+      "confirmedMs": 35.67649999999958,
+      "processedMs": 12655,
+      "steps": {
+        "store": 44,
+        "prepare": 242,
+        "ocr": 12245,
+        "parser": 48,
+        "save": 12
+      }
+    },
+    {
+      "run": 3,
+      "image": "seed\\samples\\log1.jpg",
+      "mode": "async",
+      "httpStatus": 202,
+      "status": "awaiting_validation",
+      "confirmedMs": 84.00959999999759,
+      "processedMs": 12681,
+      "steps": {
+        "store": 32,
+        "prepare": 268,
+        "ocr": 12208,
+        "parser": 47,
+        "save": 13
+      }
+    },
+    {
+      "run": 4,
+      "image": "seed\\samples\\log1.jpg",
+      "mode": "async",
+      "httpStatus": 202,
+      "status": "awaiting_validation",
+      "confirmedMs": 75.23889999999665,
+      "processedMs": 12822,
+      "steps": {
+        "store": 30,
+        "prepare": 257,
+        "ocr": 12364,
+        "parser": 50,
+        "save": 16
+      }
+    },
+    {
+      "run": 5,
+      "image": "seed\\samples\\log1.jpg",
+      "mode": "async",
+      "httpStatus": 202,
+      "status": "awaiting_validation",
+      "confirmedMs": 69.58069999999861,
+      "processedMs": 12702,
+      "steps": {
+        "store": 45,
+        "prepare": 295,
+        "ocr": 12207,
+        "parser": 45,
+        "save": 12
+      }
+    },
+    {
+      "run": 6,
+      "image": "seed\\samples\\log1.jpg",
+      "mode": "async",
+      "httpStatus": 202,
+      "status": "awaiting_validation",
+      "confirmedMs": 42.79009999999835,
+      "processedMs": 12638,
+      "steps": {
+        "store": 52,
+        "prepare": 266,
+        "ocr": 12169,
+        "parser": 68,
+        "save": 13
+      }
+    },
+    {
+      "run": 7,
+      "image": "seed\\samples\\log1.jpg",
+      "mode": "async",
+      "httpStatus": 202,
+      "status": "awaiting_validation",
+      "confirmedMs": 38.246999999988475,
+      "processedMs": 12630,
+      "steps": {
+        "store": 46,
+        "prepare": 290,
+        "ocr": 12163,
+        "parser": 46,
+        "save": 19
+      }
+    },
+    {
+      "run": 8,
+      "image": "seed\\samples\\log1.jpg",
+      "mode": "async",
+      "httpStatus": 202,
+      "status": "awaiting_validation",
+      "confirmedMs": 55.22409999999218,
+      "processedMs": 12611,
+      "steps": {
+        "store": 38,
+        "prepare": 269,
+        "ocr": 12162,
+        "parser": 49,
+        "save": 15
+      }
+    },
+    {
+      "run": 9,
+      "image": "seed\\samples\\log1.jpg",
+      "mode": "async",
+      "httpStatus": 202,
+      "status": "awaiting_validation",
+      "confirmedMs": 43.89119999999821,
+      "processedMs": 12866,
+      "steps": {
+        "store": 39,
+        "prepare": 258,
+        "ocr": 12435,
+        "parser": 51,
+        "save": 13
+      }
+    },
+    {
+      "run": 10,
+      "image": "seed\\samples\\log1.jpg",
+      "mode": "async",
+      "httpStatus": 202,
+      "status": "awaiting_validation",
+      "confirmedMs": 76.60689999999886,
+      "processedMs": 12709,
+      "steps": {
+        "store": 39,
+        "prepare": 277,
+        "ocr": 12228,
+        "parser": 46,
+        "save": 13
+      }
+    }
+  ],
+  "summary": {
+    "confirm": {
+      "avg": 63.85624999999685,
+      "min": 35.67649999999958,
+      "max": 117.29750000000001
+    },
+    "processed": {
+      "avg": 12736.1,
+      "min": 12611,
+      "max": 13047
+    }
+  }
+}
