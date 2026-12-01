@@ -10,7 +10,7 @@ export function ReportCard({ report }: { report: TrailReport }) {
     ["Hazards", report.hazards?.join(", ")],
     ["Trail condition", report.trailCondition],
     ["Comments", report.comments],
-    ["Original photo", report.raw.dmFileName],
+    ["Original photo", report.raw.storageKey ?? report.raw.dmFileName],
   ];
 
   return (

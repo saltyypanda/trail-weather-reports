@@ -1,0 +1,44 @@
+{
+  "allFields": [
+    {
+      "fieldName": "Trail",
+      "fieldValue": " Whiteface Mountain Trail"
+    },
+    {
+      "fieldName": "Location",
+      "fieldValue": " Summit"
+    },
+    {
+      "fieldName": "Temp",
+      "fieldValue": " 28 F"
+    },
+    {
+      "fieldName": "Conditions",
+      "fieldValue": " Light snow, low clouds"
+    },
+    {
+      "fieldName": "Wind",
+      "fieldValue": " NW 15 mph gusting 25"
+    },
+    {
+      "fieldName": "Precip",
+      "fieldValue": " 2 in new snow"
+    },
+    {
+      "fieldName": "Hazards",
+      "fieldValue": " Ice on upper ledges, downed tree near lean-to"
+    },
+    {
+      "fieldName": "Trail Condition",
+      "fieldValue": " Icy, microspikes needed"
+    },
+    {
+      "fieldName": "Notes",
+      "fieldValue": " Summit visibility under 100 ft"
+    },
+    {
+      "fieldName": "Steward",
+      "fieldValue": " Sample Steward"
+    }
+  ]
+}

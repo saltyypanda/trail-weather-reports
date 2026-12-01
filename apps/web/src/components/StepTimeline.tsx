@@ -3,7 +3,7 @@ import type { TrailReport } from "@twr/shared";
 import { isFinished } from "./StatusBadge";
 
 const STEPS = [
-  { key: "dm.upload", label: "Store original photo" },
+  { key: "store", label: "Store original photo" },
   { key: "ocr", label: "Read text from photo" },
   { key: "parser", label: "Find report fields" },
   { key: "normalize", label: "Standardize report" },
@@ -21,13 +21,19 @@ const STATE_TEXT: Record<StepState, string> = {
 
 export function StepTimeline({ report }: { report: TrailReport }) {
   let currentFound = isFinished(report.status);
+  const lastIndexOfStep = (step: string) =>
+    report.audit.reduce((latest, entry, index) => entry.step === step ? index : latest, -1);
+  const normalizeIndex = lastIndexOfStep("normalize");
+  const saveIndex = lastIndexOfStep("save");
+  // Normalization succeeds before the broker records its combined normalize/save entry.
+  const normalizeDone = saveIndex > normalizeIndex;
 
   return (
     <ol className="timeline">
       {STEPS.map(({ key, label }) => {
         const latest = report.audit.filter((entry) => entry.step === key).at(-1);
         let state: StepState = "pending";
-        if (latest?.outcome === "ok") state = "done";
+        if ((key === "normalize" && normalizeDone) || latest?.outcome === "ok") state = "done";
         else if (latest?.outcome === "error") state = "failed";
         else if (!currentFound) {
           state = "running";
