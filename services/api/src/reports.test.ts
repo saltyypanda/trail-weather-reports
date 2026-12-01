@@ -103,6 +103,12 @@ describe("POST /reports/image", () => {
     expect(await readdir(uploadDir)).toEqual([`${body.reportId}.jpg`]);
   });
 
+  it("accepts a PNG", async () => {
+    const { status } = await submit({ data: PNG, name: "log.png", type: "image/png" });
+    expect(status).toBe(202);
+    expect(jobs[0].mimeType).toBe("image/png");
+  });
+
   it("accepts a JPEG with an uppercase extension", async () => {
     const { status } = await submit({ data: JPEG, name: "LOG.JPG", type: "image/jpeg" });
     expect(status).toBe(202);
@@ -110,12 +116,11 @@ describe("POST /reports/image", () => {
   });
 
   const invalid: [string, Submission, RegExp][] = [
-    ["a PNG (JPEG only: OCR is far slower on PNGs)", { data: PNG, name: "log.png", type: "image/png" }, /Supported format: JPEG/],
-    ["a .txt file", { name: "a.txt", type: "text/plain" }, /Supported format: JPEG/],
-    ["a HEIC file", { name: "a.heic", type: "image/heic" }, /Supported format: JPEG/],
-    ["text renamed to .jpg", { data: Buffer.from("not an image") }, /Supported format: JPEG/],
-    ["a PNG labeled as JPEG", { data: PNG }, /Supported format: JPEG/],
-    ["an empty file", { data: Buffer.alloc(0) }, /Supported format: JPEG/],
+    ["a .txt file", { name: "a.txt", type: "text/plain" }, /JPEG, PNG/],
+    ["a HEIC file", { name: "a.heic", type: "image/heic" }, /JPEG, PNG/],
+    ["text renamed to .jpg", { data: Buffer.from("not an image") }, /JPEG, PNG/],
+    ["a PNG labeled as JPEG", { data: PNG }, /JPEG, PNG/],
+    ["an empty file", { data: Buffer.alloc(0) }, /JPEG, PNG/],
     ["a file over 10 MB", { data: Buffer.alloc(10 * 1024 * 1024 + 1) }, /10 MB/],
     ["no image", { noImage: true }, /photo is required/],
     ["no trail", { trailId: "" }, /required/],

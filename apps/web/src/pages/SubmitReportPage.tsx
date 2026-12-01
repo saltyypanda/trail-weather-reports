@@ -4,12 +4,12 @@ import { useNavigate } from "react-router-dom";
 import type { Trail } from "@twr/shared";
 import { listTrails, submitImageReport } from "../api/client";
 
-// JPEG only: the RIT OCR service is far slower on large PNGs (see services/api/src/middleware/upload.ts).
-const ALLOWED_TYPES = ["image/jpeg"];
+// Any size is fine: the broker shrinks every photo before OCR (services/broker/src/prepare.ts).
+const ALLOWED_TYPES = ["image/jpeg", "image/png"];
 const MAX_BYTES = 10 * 1024 * 1024;
 
 function checkImage(file: File): string | null {
-  if (!ALLOWED_TYPES.includes(file.type)) return "Unsupported file type. Use a JPEG photo.";
+  if (!ALLOWED_TYPES.includes(file.type)) return "Unsupported file type. Use a JPEG or PNG photo.";
   if (file.size > MAX_BYTES) return "The photo is larger than 10 MB. Choose a smaller one.";
   return null;
 }
@@ -115,7 +115,7 @@ export function SubmitReportPage() {
           ))}
         </select>
 
-        <label htmlFor="image">Photo (JPEG, up to 10 MB)</label>
+        <label htmlFor="image">Photo (JPEG or PNG, up to 10 MB)</label>
         <input id="image" type="file" accept={ALLOWED_TYPES.join(",")} onChange={onImageChange} />
         {previewUrl && <img className="preview" src={previewUrl} alt="Selected trail log" />}
 

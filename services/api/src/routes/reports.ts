@@ -77,7 +77,7 @@ export function reportsRouter({
     uploadImage(uploadDir),
     asyncHandler(async (req, res) => {
       const { file } = req;
-      if (!file) throw new HttpError(400, "A photo is required. Supported format: JPEG.");
+      if (!file) throw new HttpError(400, "A photo is required. Supported formats: JPEG, PNG.");
       let reportId: string;
       try {
         reportId = await submit(file, req.body, res.locals.user, res.locals.receivedAt);

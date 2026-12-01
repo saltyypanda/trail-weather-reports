@@ -16,7 +16,7 @@ import type { TrailReport } from "@twr/shared";
 
 const CONFIRM_TARGET_MS = 2_000;
 const PROCESS_TARGET_MS = 30_000;
-const STEPS = ["store", "ocr", "parser", "save"] as const;
+const STEPS = ["store", "prepare", "ocr", "parser", "save"] as const;
 const TERMINAL = new Set(["awaiting_validation", "failed_ocr", "failed_parse", "failed_internal"]);
 
 interface Options {
@@ -59,8 +59,8 @@ function parseArgs(argv: string[]): Omit<Options, "images"> & { image: string[] 
 async function findImages(given: string[]): Promise<string[]> {
   if (given.length) return given;
   const dir = "seed/samples";
-  const files = (await readdir(dir)).filter((f) => /\.jpe?g$/i.test(f)).sort();
-  if (!files.length) throw new Error(`No JPEGs in ${dir}. Add trail-log photos there or pass --image.`);
+  const files = (await readdir(dir)).filter((f) => /\.(jpe?g|png)$/i.test(f)).sort();
+  if (!files.length) throw new Error(`No JPEG/PNG photos in ${dir}. Add trail-log photos there or pass --image.`);
   return files.map((f) => path.join(dir, f));
 }
 
@@ -72,7 +72,8 @@ async function submitOnce(opts: Options, run: number): Promise<Run> {
   form.append("trailId", opts.trail);
   form.append("location", opts.location);
   form.append("comments", `QA run ${run}`);
-  form.append("image", new Blob([new Uint8Array(await readFile(image))], { type: "image/jpeg" }), path.basename(image));
+  const type = /\.png$/i.test(image) ? "image/png" : "image/jpeg";
+  form.append("image", new Blob([new Uint8Array(await readFile(image))], { type }), path.basename(image));
 
   const t0 = performance.now();
   const res = await fetch(`${opts.api}/reports/image`, { method: "POST", body: form });

@@ -21,13 +21,14 @@
       "mode": "async",
       "httpStatus": 202,
       "status": "awaiting_validation",
-      "confirmedMs": 174.82760000000007,
-      "processedMs": 16806,
+      "confirmedMs": 98.63140000000001,
+      "processedMs": 12916,
       "steps": {
-        "store": 395,
-        "ocr": 16099,
-        "parser": 53,
-        "save": 49
+        "store": 31,
+        "prepare": 285,
+        "ocr": 12467,
+        "parser": 57,
+        "save": 11
       }
     },
     {
@@ -36,11 +37,12 @@
       "mode": "async",
       "httpStatus": 202,
       "status": "awaiting_validation",
-      "confirmedMs": 76.26469999999972,
-      "processedMs": 16054,
+      "confirmedMs": 84.35000000000036,
+      "processedMs": 12776,
       "steps": {
-        "store": 45,
-        "ocr": 15835,
+        "store": 51,
+        "prepare": 290,
+        "ocr": 12254,
         "parser": 50,
         "save": 17
       }
@@ -51,13 +53,14 @@
       "mode": "async",
       "httpStatus": 202,
       "status": "awaiting_validation",
-      "confirmedMs": 79.69509999999718,
-      "processedMs": 16018,
+      "confirmedMs": 82.46579999999813,
+      "processedMs": 12710,
       "steps": {
-        "store": 62,
-        "ocr": 15782,
-        "parser": 52,
-        "save": 17
+        "store": 64,
+        "prepare": 283,
+        "ocr": 12190,
+        "parser": 46,
+        "save": 16
       }
     },
     {
@@ -66,13 +69,14 @@
       "mode": "async",
       "httpStatus": 202,
       "status": "awaiting_validation",
-      "confirmedMs": 42.552199999998265,
-      "processedMs": 15928,
+      "confirmedMs": 39.72969999999623,
+      "processedMs": 12714,
       "steps": {
-        "store": 61,
-        "ocr": 15741,
-        "parser": 46,
-        "save": 19
+        "store": 52,
+        "prepare": 292,
+        "ocr": 12244,
+        "parser": 47,
+        "save": 15
       }
     },
     {
@@ -81,26 +85,27 @@
       "mode": "async",
       "httpStatus": 202,
       "status": "awaiting_validation",
-      "confirmedMs": 28.002800000002026,
-      "processedMs": 15995,
+      "confirmedMs": 79.92370000000665,
+      "processedMs": 12688,
       "steps": {
-        "store": 47,
-        "ocr": 15838,
-        "parser": 47,
+        "store": 50,
+        "prepare": 308,
+        "ocr": 12165,
+        "parser": 46,
         "save": 12
       }
     }
   ],
   "summary": {
     "confirm": {
-      "avg": 80.26847999999946,
-      "min": 28.002800000002026,
-      "max": 174.82760000000007
+      "avg": 77.02012000000028,
+      "min": 39.72969999999623,
+      "max": 98.63140000000001
     },
     "processed": {
-      "avg": 16160.2,
-      "min": 15928,
-      "max": 16806
+      "avg": 12760.8,
+      "min": 12688,
+      "max": 12916
     }
   }
 }

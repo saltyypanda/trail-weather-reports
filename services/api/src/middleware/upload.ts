@@ -10,18 +10,19 @@ import { HttpError } from "../lib/httpError.js";
 
 type ImageType = SubmitImageJob["mimeType"];
 
-// Steward uploads are JPEG only. RIT OCR time grows with file size: the same trail-log photo took
-// 138 s as a 2.7 MB PNG and 16 s as a 292 KB JPEG, so PNG photos blow the 30 s processing target.
-// (PNG is still valid in the job type because RIT DM imports are PNGs.)
+// Any size of PNG or JPEG is fine here: the broker shrinks every image before OCR
+// (services/broker/src/prepare.ts), since RIT OCR is far slower on large images.
 const EXTENSIONS: Partial<Record<ImageType, string[]>> = {
+  "image/png": [".png"],
   "image/jpeg": [".jpg", ".jpeg"],
 };
 const SIGNATURES: Partial<Record<ImageType, Buffer>> = {
+  "image/png": Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   "image/jpeg": Buffer.from([0xff, 0xd8, 0xff]),
 };
 const MAX_BYTES = 10 * 1024 * 1024;
 
-export const UNSUPPORTED_IMAGE = "Unsupported file. Supported format: JPEG.";
+export const UNSUPPORTED_IMAGE = "Unsupported file. Supported formats: JPEG, PNG.";
 
 function isImageType(mimeType: string): mimeType is ImageType {
   return Object.hasOwn(EXTENSIONS, mimeType);

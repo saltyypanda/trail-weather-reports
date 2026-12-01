@@ -2,6 +2,7 @@
 import { mkdtemp, writeFile, access } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import {
   MemoryObjectStore, RitServiceError, createRitClients, loadRitConfig, type ServiceName,
@@ -72,7 +73,7 @@ describe("runImagePipeline", () => {
     const result = await runImagePipeline(job, deps, ctx);
 
     expect(result.status).toBe("awaiting_validation");
-    expect(dataServer.statuses).toEqual(["stored", "ocr_done", "parsed"]);
+    expect(dataServer.statuses).toEqual(["stored", "stored", "ocr_done", "parsed"]);
     expect(storage.objects.has("originals/r1.png")).toBe(true);
     expect(dataServer.updates[0].raw?.storageKey).toBe("originals/r1.png");
     // SaveData gets the complete report: earlier audit entries, raw outputs and the API's timing kept
@@ -81,7 +82,7 @@ describe("runImagePipeline", () => {
     expect(saved.weather?.temperature).toBe("28 F");
     expect(saved.comments).toBe("from the form");
     expect(saved.raw.ocrText).toContain("Whiteface");
-    expect(saved.audit.map((a) => a.step)).toEqual(["received", "store", "ocr", "parser", "save"]);
+    expect(saved.audit.map((a) => a.step)).toEqual(["received", "store", "prepare", "ocr", "parser", "save"]);
     // Timing for the QA scenario
     expect(saved.timings).toMatchObject({ mode: "async", confirmedMs: 40 });
     expect(saved.timings?.processedMs).toBe(result.processedMs);
@@ -89,6 +90,22 @@ describe("runImagePipeline", () => {
     for (const u of dataServer.updates) expect(u.audit.durationMs).toBeTypeOf("number");
     // Temp upload removed once the original is in storage
     await expect(access(job.imagePath!)).rejects.toThrow();
+  });
+
+  it("shrinks a large photo to a small JPEG for OCR and keeps the original as uploaded", async () => {
+    const big = await sharp({ create: { width: 3000, height: 4000, channels: 3, background: "#ddd" } }).png().toBuffer();
+    const { deps, storage, dataServer } = setup();
+    let sentToOcr: Buffer | undefined;
+    deps.ocr = { extractText: async (image) => { sentToOcr = image; return "Temp: 28 F"; } };
+    const result = await runImagePipeline(await uploadJob(big), deps, ctx);
+
+    expect(result.status).toBe("awaiting_validation");
+    const meta = await sharp(sentToOcr!).metadata();
+    expect(meta.format).toBe("jpeg");
+    expect([meta.width, meta.height]).toEqual([1050, 1400]);
+    expect(storage.objects.get("originals/r1.png")?.equals(big)).toBe(true);
+    expect(dataServer.updates.find((u) => u.audit.step === "prepare")?.audit.detail)
+      .toMatch(/^3000x4000 .* -> 1050x1400 JPEG/);
   });
 
   it("imports from RIT DM and records the DM file name", async () => {
@@ -107,7 +124,7 @@ describe("runImagePipeline", () => {
     const { deps, dataServer } = setup({ fail: "ocr" });
     const result = await runImagePipeline(await uploadJob(), deps, ctx);
     expect(result.status).toBe("failed_ocr");
-    expect(dataServer.statuses).toEqual(["stored", "failed_ocr"]);
+    expect(dataServer.statuses).toEqual(["stored", "stored", "failed_ocr"]);
     expect(dataServer.saved).toBeUndefined();
     expect(dataServer.updates.at(-1)?.audit).toMatchObject({ step: "ocr", outcome: "error" });
   });
