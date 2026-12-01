@@ -9,8 +9,15 @@ import { trailsRouter } from "./routes/trails.js";
 
 export interface AppDeps {
   dataServer: DataServerClient;
-  queue: Pick<ReportQueue, "enqueue">;
+  queue: Pick<ReportQueue, "enqueue" | "waitForResult">;
   uploadDir: string;
+  /**
+   * PIPELINE_MODE. async (default): enqueue and answer 202 right away.
+   * sync: wait for the whole pipeline, then answer 201 (the other team's design).
+   */
+  mode?: "sync" | "async";
+  /** sync mode: how long to wait for the pipeline before falling back to 202. */
+  syncTimeoutMs?: number;
 }
 
 const handleError: ErrorRequestHandler = (err, _req, res, next) => {

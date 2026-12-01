@@ -1,4 +1,6 @@
-// POST /reports/image   validate, create a "received" report, enqueue it for the broker -> 202 { reportId }
+// POST /reports/image   validate, create a "received" report, enqueue it for the broker
+//                       async mode -> 202 { reportId } right away
+//                       sync mode  -> waits for the pipeline, then 201 { reportId, status }
 // GET  /reports/:id     status, audit and (on success) normalized fields; polled by the web app
 import { rm } from "node:fs/promises";
 import path from "node:path";
@@ -12,10 +14,14 @@ function textField(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function reportsRouter({ dataServer, queue, uploadDir }: AppDeps): Router {
+export function reportsRouter({
+  dataServer, queue, uploadDir, mode = "async", syncTimeoutMs = 120_000,
+}: AppDeps): Router {
   const router = Router();
 
-  async function submit(file: Express.Multer.File, body: Record<string, unknown>, user: User): Promise<string> {
+  async function submit(
+    file: Express.Multer.File, body: Record<string, unknown>, user: User, receivedAt: string,
+  ): Promise<string> {
     const trailId = textField(body.trailId);
     const location = textField(body.location);
     const comments = textField(body.comments) || undefined;
@@ -29,23 +35,26 @@ export function reportsRouter({ dataServer, queue, uploadDir }: AppDeps): Router
     if (!trail.locations.includes(location)) throw new HttpError(400, "Unknown location for this trail.");
 
     const reportId = path.parse(file.filename).name;
-    const now = new Date().toISOString();
     const report: TrailReport = {
       id: reportId,
       trailId,
       location,
       source: "image",
       stewardId: user.id,
-      submittedAt: now,
+      submittedAt: receivedAt,
       comments,
       status: "received",
       raw: {},
-      audit: [{ at: now, step: "received", outcome: "ok" }],
+      audit: [{ at: new Date().toISOString(), step: "received", outcome: "ok" }],
+      timings: { mode },
     };
     await dataServer.createReport(report);
 
     try {
-      await queue.enqueue({ reportId, imagePath: file.path, mimeType, trailId, location, stewardId: user.id, comments });
+      await queue.enqueue({
+        reportId, imagePath: file.path, mimeType, trailId, location, stewardId: user.id, comments,
+        submittedAt: receivedAt, // start of the QA clock: when the request reached the API
+      });
     } catch (err) {
       // The record exists but will never be processed, so don't leave it as "received".
       await dataServer
@@ -61,16 +70,34 @@ export function reportsRouter({ dataServer, queue, uploadDir }: AppDeps): Router
 
   router.post(
     "/image",
+    (_req, res, next) => {
+      res.locals.receivedAt = new Date().toISOString(); // before the upload is read
+      next();
+    },
     uploadImage(uploadDir),
     asyncHandler(async (req, res) => {
       const { file } = req;
-      if (!file) throw new HttpError(400, "A photo is required. Supported formats: JPEG, PNG.");
+      if (!file) throw new HttpError(400, "A photo is required. Supported format: JPEG.");
+      let reportId: string;
       try {
-        const reportId = await submit(file, req.body, res.locals.user);
-        res.status(202).json({ reportId });
+        reportId = await submit(file, req.body, res.locals.user, res.locals.receivedAt);
       } catch (err) {
         await rm(file.path, { force: true });
         throw err;
+      }
+
+      if (mode === "async") {
+        res.status(202).json({ reportId });
+        return;
+      }
+      // sync: the steward waits for the whole pipeline, as in the other team's design.
+      try {
+        const result = await queue.waitForResult(reportId, syncTimeoutMs);
+        res.status(201).json({ reportId, status: result.status });
+      } catch (err) {
+        // Still processing (or Redis hiccup): the report exists, so let the page poll for it.
+        console.error(`sync wait for ${reportId} ended early:`, (err as Error).message);
+        res.status(202).json({ reportId });
       }
     }),
   );

@@ -1,0 +1,106 @@
+{
+  "options": {
+    "api": "http://localhost:3000",
+    "runs": 5,
+    "image": [
+      "seed/samples/log1.jpg"
+    ],
+    "trail": "whiteface-main",
+    "location": "Summit",
+    "timeoutMs": 180000,
+    "gapMs": 1000,
+    "out": "qa-results",
+    "images": [
+      "seed/samples/log1.jpg"
+    ]
+  },
+  "runs": [
+    {
+      "run": 1,
+      "image": "seed/samples/log1.jpg",
+      "mode": "sync",
+      "httpStatus": 201,
+      "status": "awaiting_validation",
+      "confirmedMs": 17162.7299,
+      "processedMs": 17058,
+      "steps": {
+        "store": 112,
+        "ocr": 16563,
+        "parser": 61,
+        "save": 65
+      }
+    },
+    {
+      "run": 2,
+      "image": "seed/samples/log1.jpg",
+      "mode": "sync",
+      "httpStatus": 201,
+      "status": "awaiting_validation",
+      "confirmedMs": 16189.819999999996,
+      "processedMs": 16165,
+      "steps": {
+        "store": 31,
+        "ocr": 15991,
+        "parser": 49,
+        "save": 16
+      }
+    },
+    {
+      "run": 3,
+      "image": "seed/samples/log1.jpg",
+      "mode": "sync",
+      "httpStatus": 201,
+      "status": "awaiting_validation",
+      "confirmedMs": 16332.8422,
+      "processedMs": 16312,
+      "steps": {
+        "store": 35,
+        "ocr": 16114,
+        "parser": 49,
+        "save": 13
+      }
+    },
+    {
+      "run": 4,
+      "image": "seed/samples/log1.jpg",
+      "mode": "sync",
+      "httpStatus": 201,
+      "status": "awaiting_validation",
+      "confirmedMs": 15911.199,
+      "processedMs": 15891,
+      "steps": {
+        "store": 27,
+        "ocr": 15743,
+        "parser": 48,
+        "save": 12
+      }
+    },
+    {
+      "run": 5,
+      "image": "seed/samples/log1.jpg",
+      "mode": "sync",
+      "httpStatus": 201,
+      "status": "awaiting_validation",
+      "confirmedMs": 16132.713900000002,
+      "processedMs": 16105,
+      "steps": {
+        "store": 34,
+        "ocr": 15940,
+        "parser": 57,
+        "save": 13
+      }
+    }
+  ],
+  "summary": {
+    "confirm": {
+      "avg": 16345.860999999999,
+      "min": 15911.199,
+      "max": 17162.7299
+    },
+    "processed": {
+      "avg": 16306.2,
+      "min": 15891,
+      "max": 17058
+    }
+  }
+}
